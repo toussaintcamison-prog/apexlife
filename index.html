@@ -1,0 +1,2044 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APEX Life — Camison Toussaint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,700;1,300&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --bg: #080A0F;
+    --surface: #0F1218;
+    --surface2: #161B24;
+    --border: #1E2530;
+    --border2: #252D3A;
+    --gold: #D4A843;
+    --gold2: #F0C060;
+    --gold-dim: rgba(212,168,67,0.12);
+    --green: #22C55E;
+    --green-dim: rgba(34,197,94,0.12);
+    --red: #EF4444;
+    --red-dim: rgba(239,68,68,0.12);
+    --blue: #3B82F6;
+    --blue-dim: rgba(59,130,246,0.12);
+    --text: #E8EAF0;
+    --text2: #8892A4;
+    --text3: #4A5568;
+    --radius: 12px;
+    --radius2: 8px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { font-size: 16px; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── LAYOUT ─── */
+  #app { display: flex; min-height: 100vh; }
+  #sidebar {
+    width: 240px;
+    min-height: 100vh;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 100;
+    transition: transform .3s;
+  }
+  #main {
+    margin-left: 240px;
+    flex: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  @media (max-width: 768px) {
+    #sidebar { transform: translateX(-100%); }
+    #sidebar.open { transform: translateX(0); }
+    #main { margin-left: 0; }
+    #mobile-bar { display: flex !important; }
+  }
+
+  /* ─── LOGO ─── */
+  .sidebar-logo {
+    padding: 24px 20px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-logo .logo-text {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 3px;
+    background: linear-gradient(135deg, var(--gold), var(--gold2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    display: block;
+  }
+  .sidebar-logo .logo-sub {
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 500;
+    margin-top: 2px;
+  }
+
+  /* ─── NAV ─── */
+  .nav-section { padding: 12px 0; }
+  .nav-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text3);
+    font-weight: 600;
+    padding: 8px 20px 4px;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px;
+    cursor: pointer;
+    border-radius: 0;
+    transition: all .15s;
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--text2);
+    border-left: 3px solid transparent;
+    position: relative;
+  }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active {
+    background: var(--gold-dim);
+    color: var(--gold);
+    border-left-color: var(--gold);
+    font-weight: 500;
+  }
+  .nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+
+  /* ─── SIDEBAR FOOTER ─── */
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+  }
+  .user-chip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .user-avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--gold), #8B4513);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Bebas Neue';
+    font-size: 16px;
+    letter-spacing: 1px;
+    color: var(--bg);
+  }
+  .user-name { font-size: 13px; font-weight: 500; }
+  .user-role { font-size: 11px; color: var(--text3); }
+
+  /* ─── MOBILE BAR ─── */
+  #mobile-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 99;
+  }
+  #mobile-bar .logo-text {
+    font-family: 'Bebas Neue';
+    font-size: 22px;
+    letter-spacing: 2px;
+    background: linear-gradient(135deg, var(--gold), var(--gold2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  #menu-btn {
+    background: none; border: none; color: var(--text); font-size: 22px; cursor: pointer;
+  }
+  #overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.6);
+    z-index: 99;
+  }
+
+  /* ─── PAGE WRAPPER ─── */
+  .page { display: none; padding: 28px 32px; max-width: 1100px; }
+  .page.active { display: block; }
+  @media (max-width: 768px) { .page { padding: 20px 16px; } }
+
+  /* ─── TYPOGRAPHY ─── */
+  .page-title {
+    font-family: 'Bebas Neue';
+    font-size: 36px;
+    letter-spacing: 2px;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .page-sub { font-size: 14px; color: var(--text2); margin-bottom: 28px; }
+  h3 { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
+  h4 { font-size: 13px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+
+  /* ─── CARDS ─── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .card-sm { padding: 14px 16px; }
+
+  /* ─── GRID ─── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  @media (max-width: 900px) { .grid-4 { grid-template-columns: repeat(2,1fr); } .grid-3 { grid-template-columns: repeat(2,1fr); } }
+  @media (max-width: 600px) { .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; } }
+
+  .mb-16 { margin-bottom: 16px; }
+  .mb-24 { margin-bottom: 24px; }
+  .mb-8 { margin-bottom: 8px; }
+
+  /* ─── STAT CARDS ─── */
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .stat-card.gold::before { background: linear-gradient(90deg, var(--gold), var(--gold2)); }
+  .stat-card.green::before { background: var(--green); }
+  .stat-card.blue::before { background: var(--blue); }
+  .stat-card.red::before { background: var(--red); }
+  .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text3); font-weight: 600; margin-bottom: 8px; }
+  .stat-value { font-family: 'Bebas Neue'; font-size: 38px; letter-spacing: 1px; line-height: 1; }
+  .stat-value.gold { color: var(--gold); }
+  .stat-value.green { color: var(--green); }
+  .stat-value.blue { color: var(--blue); }
+  .stat-sub { font-size: 12px; color: var(--text3); margin-top: 4px; }
+  .stat-change { font-size: 12px; margin-top: 6px; }
+  .stat-change.up { color: var(--green); }
+  .stat-change.down { color: var(--red); }
+
+  /* ─── PROGRESS BAR ─── */
+  .progress-wrap { background: var(--surface2); border-radius: 99px; height: 8px; overflow: hidden; }
+  .progress-bar { height: 100%; border-radius: 99px; transition: width .6s ease; }
+  .progress-bar.gold { background: linear-gradient(90deg, var(--gold), var(--gold2)); }
+  .progress-bar.green { background: var(--green); }
+  .progress-bar.blue { background: var(--blue); }
+  .progress-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+
+  /* ─── BUTTONS ─── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 18px;
+    border-radius: var(--radius2);
+    border: none; cursor: pointer;
+    font-family: 'DM Sans'; font-size: 14px; font-weight: 500;
+    transition: all .15s;
+  }
+  .btn-gold { background: var(--gold); color: var(--bg); }
+  .btn-gold:hover { background: var(--gold2); transform: translateY(-1px); }
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--border2);
+    color: var(--text2);
+  }
+  .btn-outline:hover { border-color: var(--gold); color: var(--gold); }
+  .btn-ghost { background: var(--surface2); border: 1px solid var(--border); color: var(--text); }
+  .btn-ghost:hover { border-color: var(--border2); }
+  .btn-danger { background: var(--red-dim); border: 1px solid var(--red); color: var(--red); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+  .btn-icon { padding: 8px; }
+
+  /* ─── INPUTS ─── */
+  .input, select, textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius2);
+    color: var(--text);
+    font-family: 'DM Sans'; font-size: 14px;
+    padding: 10px 14px;
+    width: 100%;
+    outline: none;
+    transition: border-color .15s;
+  }
+  .input:focus, select:focus, textarea:focus { border-color: var(--gold); }
+  select option { background: var(--surface2); }
+  textarea { resize: vertical; min-height: 80px; }
+  .input-label { font-size: 12px; color: var(--text2); font-weight: 500; margin-bottom: 6px; display: block; }
+  .form-group { margin-bottom: 14px; }
+
+  /* ─── TAGS / BADGES ─── */
+  .badge {
+    display: inline-flex; align-items: center;
+    padding: 3px 10px; border-radius: 99px;
+    font-size: 11px; font-weight: 600; letter-spacing: .5px;
+  }
+  .badge-gold { background: var(--gold-dim); color: var(--gold); border: 1px solid rgba(212,168,67,.3); }
+  .badge-green { background: var(--green-dim); color: var(--green); border: 1px solid rgba(34,197,94,.3); }
+  .badge-red { background: var(--red-dim); color: var(--red); border: 1px solid rgba(239,68,68,.3); }
+  .badge-blue { background: var(--blue-dim); color: var(--blue); border: 1px solid rgba(59,130,246,.3); }
+  .badge-gray { background: var(--surface2); color: var(--text3); border: 1px solid var(--border); }
+
+  /* ─── TABLES ─── */
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; padding: 10px 14px; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--text3); font-weight: 600; border-bottom: 1px solid var(--border); }
+  td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+
+  /* ─── DIVIDER ─── */
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+  /* ─── TOAST ─── */
+  #toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 999; display: flex; flex-direction: column; gap: 8px; }
+  .toast {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius2);
+    padding: 12px 18px;
+    font-size: 13px;
+    display: flex; align-items: center; gap: 8px;
+    animation: slideUp .3s ease;
+    min-width: 220px;
+  }
+  .toast.success { border-left: 3px solid var(--green); }
+  .toast.error { border-left: 3px solid var(--red); }
+  .toast.info { border-left: 3px solid var(--gold); }
+  @keyframes slideUp { from { opacity:0; transform: translateY(16px); } to { opacity:1; transform: translateY(0); } }
+
+  /* ─── MODAL ─── */
+  .modal-bg {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,.7); z-index: 200;
+    align-items: center; justify-content: center;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 28px;
+    width: 100%; max-width: 480px;
+    max-height: 90vh; overflow-y: auto;
+    animation: fadeIn .2s ease;
+  }
+  @keyframes fadeIn { from { opacity:0; transform: scale(.96); } to { opacity:1; transform: scale(1); } }
+  .modal-title { font-family: 'Bebas Neue'; font-size: 24px; letter-spacing: 2px; margin-bottom: 20px; }
+  .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+  /* ─── CHAT ─── */
+  #chat-messages { height: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-right: 4px; }
+  #chat-messages::-webkit-scrollbar { width: 4px; }
+  #chat-messages::-webkit-scrollbar-track { background: transparent; }
+  #chat-messages::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 99px; }
+  .msg { max-width: 80%; padding: 12px 16px; border-radius: 16px; font-size: 14px; line-height: 1.55; }
+  .msg.user { align-self: flex-end; background: var(--gold-dim); border: 1px solid rgba(212,168,67,.25); border-bottom-right-radius: 4px; }
+  .msg.ai { align-self: flex-start; background: var(--surface2); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+  .msg.ai .msg-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--gold); font-weight: 600; margin-bottom: 4px; }
+  .typing-dot { display: inline-block; width: 6px; height: 6px; background: var(--text3); border-radius: 50%; margin: 0 2px; animation: bounce .8s infinite; }
+  .typing-dot:nth-child(2) { animation-delay: .15s; }
+  .typing-dot:nth-child(3) { animation-delay: .3s; }
+  @keyframes bounce { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+  .chat-input-row { display: flex; gap: 10px; margin-top: 14px; }
+  .chat-input-row input { flex: 1; }
+
+  /* ─── HABIT GRID ─── */
+  .habit-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .habit-row:last-child { border-bottom: none; }
+  .habit-check {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 2px solid var(--border2);
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    font-size: 13px; transition: all .2s; flex-shrink: 0;
+  }
+  .habit-check.done { background: var(--green); border-color: var(--green); color: var(--bg); }
+  .habit-name { flex: 1; font-size: 14px; }
+  .habit-streak { font-family: 'JetBrains Mono'; font-size: 12px; color: var(--gold); }
+  .habit-actions { display: flex; gap: 6px; }
+
+  /* ─── GOAL METER ─── */
+  .goal-ring {
+    width: 120px; height: 120px;
+    position: relative; flex-shrink: 0;
+  }
+  .goal-ring svg { transform: rotate(-90deg); }
+  .goal-ring .ring-text {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    font-family: 'Bebas Neue';
+  }
+  .goal-ring .ring-pct { font-size: 28px; color: var(--gold); line-height: 1; }
+  .goal-ring .ring-label { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  /* ─── REVENUE CHART ─── */
+  .bar-chart { display: flex; align-items: flex-end; gap: 6px; height: 120px; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+  .bar { width: 100%; border-radius: 4px 4px 0 0; background: var(--gold); opacity: .7; transition: all .4s; min-height: 4px; }
+  .bar.current { opacity: 1; background: linear-gradient(180deg, var(--gold2), var(--gold)); }
+  .bar-label { font-size: 10px; color: var(--text3); }
+
+  /* ─── LOADING ─── */
+  .spinner {
+    width: 20px; height: 20px;
+    border: 2px solid var(--border2);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+    display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ─── MISC ─── */
+  .flex { display: flex; }
+  .items-center { align-items: center; }
+  .justify-between { justify-content: space-between; }
+  .gap-8 { gap: 8px; }
+  .gap-12 { gap: 12px; }
+  .gap-16 { gap: 16px; }
+  .text-gold { color: var(--gold); }
+  .text-green { color: var(--green); }
+  .text-red { color: var(--red); }
+  .text-muted { color: var(--text2); }
+  .text-xs { font-size: 12px; }
+  .text-sm { font-size: 13px; }
+  .mono { font-family: 'JetBrains Mono'; }
+  .fw-600 { font-weight: 600; }
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--text3); font-size: 14px; }
+  .empty-state .empty-icon { font-size: 36px; margin-bottom: 12px; }
+
+  /* ─── LOGIN ─── */
+  #login-page {
+    display: none;
+    min-height: 100vh;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    padding: 20px;
+  }
+  #login-page.active { display: flex; }
+  .login-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 40px;
+    width: 100%; max-width: 400px;
+  }
+  .login-logo {
+    font-family: 'Bebas Neue';
+    font-size: 48px;
+    letter-spacing: 4px;
+    background: linear-gradient(135deg, var(--gold), var(--gold2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-align: center;
+    display: block;
+    margin-bottom: 4px;
+  }
+  .login-sub { text-align: center; font-size: 13px; color: var(--text3); margin-bottom: 32px; }
+
+  /* ─── CHECKIN DOTS ─── */
+  .week-dots { display: flex; gap: 6px; }
+  .week-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--border2); }
+  .week-dot.done { background: var(--green); }
+  .week-dot.today { border: 2px solid var(--gold); }
+
+  /* ─── OFM SECTION ─── */
+  .platform-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .platform-icon { font-size: 28px; }
+  .platform-name { font-weight: 600; font-size: 15px; }
+  .platform-sub { font-size: 12px; color: var(--text2); }
+  .platform-badge { margin-left: auto; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 99px; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN PAGE -->
+<div id="login-page">
+  <div class="login-box">
+    <span class="login-logo">APEX</span>
+    <p class="login-sub">LIFE OPERATING SYSTEM</p>
+    <div class="form-group">
+      <label class="input-label">Email</label>
+      <input class="input" type="email" id="login-email" placeholder="your@email.com">
+    </div>
+    <div class="form-group">
+      <label class="input-label">Password</label>
+      <input class="input" type="password" id="login-password" placeholder="••••••••">
+    </div>
+    <button class="btn btn-gold" style="width:100%;justify-content:center;margin-top:6px" onclick="doLogin()" id="login-btn">SIGN IN</button>
+    <div class="divider"></div>
+    <button class="btn btn-outline" style="width:100%;justify-content:center" onclick="doSignup()">CREATE ACCOUNT</button>
+    <p style="text-align:center;font-size:12px;color:var(--text3);margin-top:16px">APEX Life — Built for Camison Toussaint</p>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" style="display:none">
+  <!-- Sidebar -->
+  <div id="sidebar">
+    <div class="sidebar-logo">
+      <span class="logo-text">APEX</span>
+      <span class="logo-sub">Life OS</span>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Overview</div>
+      <div class="nav-item active" data-page="dashboard" onclick="navigate('dashboard')">
+        <span class="icon">⚡</span> Dashboard
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Business</div>
+      <div class="nav-item" data-page="revenue" onclick="navigate('revenue')">
+        <span class="icon">💰</span> Revenue
+      </div>
+      <div class="nav-item" data-page="ofm" onclick="navigate('ofm')">
+        <span class="icon">🔥</span> OFM Operations
+      </div>
+      <div class="nav-item" data-page="goals" onclick="navigate('goals')">
+        <span class="icon">🎯</span> Goals
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Personal</div>
+      <div class="nav-item" data-page="habits" onclick="navigate('habits')">
+        <span class="icon">✅</span> Habits
+      </div>
+      <div class="nav-item" data-page="journal" onclick="navigate('journal')">
+        <span class="icon">📓</span> Journal
+      </div>
+      <div class="nav-item" data-page="tasks" onclick="navigate('tasks')">
+        <span class="icon">📋</span> Tasks
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Tools</div>
+      <div class="nav-item" data-page="coach" onclick="navigate('coach')">
+        <span class="icon">🤖</span> AI Coach
+      </div>
+    </div>
+    <div class="sidebar-footer">
+      <div class="user-chip">
+        <div class="user-avatar">CT</div>
+        <div>
+          <div class="user-name">Camison Toussaint</div>
+          <div class="user-role">OFM Entrepreneur</div>
+        </div>
+      </div>
+      <button class="btn btn-outline btn-sm" style="width:100%;margin-top:12px;justify-content:center" onclick="doLogout()">Sign Out</button>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div id="main">
+    <!-- Mobile bar -->
+    <div id="mobile-bar">
+      <button id="menu-btn" onclick="toggleSidebar()">☰</button>
+      <span class="logo-text">APEX</span>
+      <div style="width:40px"></div>
+    </div>
+    <div id="overlay" onclick="closeSidebar()"></div>
+
+    <!-- DASHBOARD -->
+    <div id="page-dashboard" class="page active">
+      <div class="page-title">Dashboard</div>
+      <p class="page-sub">Welcome back, Camison. Let's get to $10K.</p>
+
+      <div class="grid-4 mb-24">
+        <div class="stat-card gold">
+          <div class="stat-label">Monthly Revenue</div>
+          <div class="stat-value gold" id="dash-revenue">$0</div>
+          <div class="stat-sub">Goal: $10,000</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-label">Habits Today</div>
+          <div class="stat-value green" id="dash-habits-done">0/0</div>
+          <div class="stat-sub">Completion rate</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-label">Open Tasks</div>
+          <div class="stat-value blue" id="dash-tasks">0</div>
+          <div class="stat-sub">Pending items</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Journal Entries</div>
+          <div class="stat-value" id="dash-journal">0</div>
+          <div class="stat-sub">Total entries</div>
+        </div>
+      </div>
+
+      <div class="grid-2 mb-24">
+        <div class="card">
+          <h3>$10K Goal Progress</h3>
+          <div style="display:flex;align-items:center;gap:20px">
+            <div class="goal-ring">
+              <svg viewBox="0 0 120 120" width="120" height="120">
+                <circle cx="60" cy="60" r="50" fill="none" stroke="var(--border2)" stroke-width="10"/>
+                <circle cx="60" cy="60" r="50" fill="none" stroke="var(--gold)" stroke-width="10"
+                  stroke-dasharray="314" id="goal-ring-dash" stroke-dashoffset="314" stroke-linecap="round"/>
+              </svg>
+              <div class="ring-text">
+                <span class="ring-pct" id="goal-ring-pct">0%</span>
+                <span class="ring-label">of goal</span>
+              </div>
+            </div>
+            <div style="flex:1">
+              <div class="progress-label"><span>Revenue</span><span id="goal-rev-label">$0 / $10,000</span></div>
+              <div class="progress-wrap mb-16"><div class="progress-bar gold" id="goal-progress-bar" style="width:0%"></div></div>
+              <p class="text-xs text-muted">Add revenue entries in the Revenue tab to track your monthly progress toward the $10,000 goal.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Today's Habits</h3>
+          <div id="dash-habit-list">
+            <div class="empty-state"><div class="empty-icon">✅</div>No habits set up yet.<br>Add habits in the Habits tab.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="flex items-center justify-between mb-16">
+            <h3 style="margin:0">Recent Tasks</h3>
+            <button class="btn btn-outline btn-sm" onclick="navigate('tasks')">View All</button>
+          </div>
+          <div id="dash-task-list">
+            <div class="empty-state"><div class="empty-icon">📋</div>No tasks yet.</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="flex items-center justify-between mb-16">
+            <h3 style="margin:0">Revenue Trend</h3>
+            <span class="badge badge-gold" id="dash-month-label">This Month</span>
+          </div>
+          <div class="bar-chart" id="dash-bar-chart">
+            <div class="empty-state" style="width:100%">No data yet.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REVENUE PAGE -->
+    <div id="page-revenue" class="page">
+      <div class="page-title">Revenue</div>
+      <p class="page-sub">Track every dollar toward $10,000/month</p>
+
+      <div class="grid-3 mb-24">
+        <div class="stat-card gold">
+          <div class="stat-label">This Month</div>
+          <div class="stat-value gold" id="rev-this-month">$0</div>
+          <div class="stat-sub" id="rev-month-label">Loading...</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-label">Remaining to Goal</div>
+          <div class="stat-value green" id="rev-remaining">$10,000</div>
+          <div class="stat-sub">$10K monthly goal</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-label">Total Lifetime</div>
+          <div class="stat-value blue" id="rev-total">$0</div>
+          <div class="stat-sub">All-time earnings</div>
+        </div>
+      </div>
+
+      <div class="grid-2 mb-24">
+        <div class="card">
+          <div class="flex items-center justify-between mb-16">
+            <h3 style="margin:0">Add Revenue Entry</h3>
+          </div>
+          <div class="form-group">
+            <label class="input-label">Amount ($)</label>
+            <input class="input" type="number" id="rev-amount" placeholder="e.g. 500">
+          </div>
+          <div class="form-group">
+            <label class="input-label">Source / Client</label>
+            <input class="input" type="text" id="rev-source" placeholder="e.g. OnlyFans, Fansly, Custom Content">
+          </div>
+          <div class="form-group">
+            <label class="input-label">Category</label>
+            <select id="rev-category">
+              <option value="subscription">Subscription</option>
+              <option value="tips">Tips</option>
+              <option value="ppv">PPV Content</option>
+              <option value="custom">Custom Content</option>
+              <option value="agency">Agency Fee</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="input-label">Date</label>
+            <input class="input" type="date" id="rev-date">
+          </div>
+          <div class="form-group">
+            <label class="input-label">Notes</label>
+            <input class="input" type="text" id="rev-notes" placeholder="Optional notes...">
+          </div>
+          <button class="btn btn-gold" onclick="addRevenue()" style="width:100%;justify-content:center">+ Add Entry</button>
+        </div>
+
+        <div class="card">
+          <h3>Monthly Breakdown</h3>
+          <div class="bar-chart" id="rev-bar-chart" style="height:160px">
+            <div class="empty-state" style="width:100%">No data yet.</div>
+          </div>
+          <div class="divider"></div>
+          <div id="rev-category-breakdown"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="flex items-center justify-between mb-16">
+          <h3 style="margin:0">Revenue History</h3>
+          <select id="rev-month-filter" style="width:auto" onchange="loadRevenue()">
+            <option value="all">All Time</option>
+          </select>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr><th>Date</th><th>Amount</th><th>Source</th><th>Category</th><th>Notes</th><th></th></tr>
+            </thead>
+            <tbody id="rev-table-body">
+              <tr><td colspan="6"><div class="empty-state">No entries yet.</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- OFM PAGE -->
+    <div id="page-ofm" class="page">
+      <div class="page-title">OFM Operations</div>
+      <p class="page-sub">OnlyFans Management — Client & Content Tracker</p>
+
+      <div class="grid-4 mb-24">
+        <div class="stat-card gold">
+          <div class="stat-label">Active Clients</div>
+          <div class="stat-value gold" id="ofm-clients">0</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-label">Content Pieces</div>
+          <div class="stat-value green" id="ofm-content">0</div>
+          <div class="stat-sub">Scheduled/Posted</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-label">This Month Rev</div>
+          <div class="stat-value blue" id="ofm-rev">$0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Tasks Pending</div>
+          <div class="stat-value" id="ofm-tasks-pending">0</div>
+        </div>
+      </div>
+
+      <div class="grid-2 mb-24">
+        <!-- Add Client -->
+        <div class="card">
+          <h3>Add Client / Creator</h3>
+          <div class="form-group">
+            <label class="input-label">Creator Name / Handle</label>
+            <input class="input" type="text" id="ofm-name" placeholder="e.g. @username">
+          </div>
+          <div class="form-group">
+            <label class="input-label">Platform</label>
+            <select id="ofm-platform">
+              <option value="OnlyFans">OnlyFans</option>
+              <option value="Fansly">Fansly</option>
+              <option value="Patreon">Patreon</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="input-label">Monthly Revenue ($)</label>
+            <input class="input" type="number" id="ofm-monthly-rev" placeholder="0">
+          </div>
+          <div class="form-group">
+            <label class="input-label">Commission (%)</label>
+            <input class="input" type="number" id="ofm-commission" placeholder="20">
+          </div>
+          <div class="form-group">
+            <label class="input-label">Status</label>
+            <select id="ofm-status">
+              <option value="active">Active</option>
+              <option value="onboarding">Onboarding</option>
+              <option value="paused">Paused</option>
+              <option value="churned">Churned</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="input-label">Notes</label>
+            <textarea id="ofm-notes" placeholder="Content style, scheduling notes, special requests..."></textarea>
+          </div>
+          <button class="btn btn-gold" onclick="addOFMClient()" style="width:100%;justify-content:center">+ Add Creator</button>
+        </div>
+
+        <!-- Content Calendar Log -->
+        <div class="card">
+          <h3>Log Content Post</h3>
+          <div class="form-group">
+            <label class="input-label">Creator</label>
+            <select id="ofm-log-creator"><option value="">Select creator...</option></select>
+          </div>
+          <div class="form-group">
+            <label class="input-label">Content Type</label>
+            <select id="ofm-log-type">
+              <option value="photo-set">Photo Set</option>
+              <option value="video">Video</option>
+              <option value="ppv">PPV Message</option>
+              <option value="story">Story / Reel</option>
+              <option value="live">Live Stream</option>
+              <option value="chat-blast">Chat Blast</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="input-label">Date Posted</label>
+            <input class="input" type="date" id="ofm-log-date">
+          </div>
+          <div class="form-group">
+            <label class="input-label">Revenue Generated ($)</label>
+            <input class="input" type="number" id="ofm-log-rev" placeholder="0">
+          </div>
+          <div class="form-group">
+            <label class="input-label">Notes</label>
+            <input class="input" type="text" id="ofm-log-notes" placeholder="Performance notes...">
+          </div>
+          <button class="btn btn-ghost" onclick="addContentLog()" style="width:100%;justify-content:center">+ Log Content</button>
+        </div>
+      </div>
+
+      <!-- Clients Table -->
+      <div class="card mb-24">
+        <h3>Creator Roster</h3>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>Creator</th><th>Platform</th><th>Monthly Rev</th><th>Commission</th><th>My Cut</th><th>Status</th><th></th></tr></thead>
+            <tbody id="ofm-client-table">
+              <tr><td colspan="7"><div class="empty-state">No clients yet.</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Content Log Table -->
+      <div class="card">
+        <h3>Content Log</h3>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>Date</th><th>Creator</th><th>Type</th><th>Revenue</th><th>Notes</th><th></th></tr></thead>
+            <tbody id="ofm-log-table">
+              <tr><td colspan="6"><div class="empty-state">No content logged yet.</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- GOALS PAGE -->
+    <div id="page-goals" class="page">
+      <div class="page-title">Goals</div>
+      <p class="page-sub">Define and track what matters</p>
+
+      <div class="flex gap-12 mb-24">
+        <button class="btn btn-gold" onclick="openModal('goal-modal')">+ New Goal</button>
+      </div>
+
+      <div id="goals-list" class="grid-2">
+        <div class="empty-state card" style="grid-column:1/-1">
+          <div class="empty-icon">🎯</div>No goals yet. Create your first goal above.
+        </div>
+      </div>
+    </div>
+
+    <!-- HABITS PAGE -->
+    <div id="page-habits" class="page">
+      <div class="page-title">Habits</div>
+      <p class="page-sub">Build the discipline that builds the empire</p>
+
+      <div class="flex gap-12 mb-24">
+        <button class="btn btn-gold" onclick="openModal('habit-modal')">+ Add Habit</button>
+      </div>
+
+      <div class="grid-2 mb-24">
+        <div class="card">
+          <h3>Today's Check-In — <span id="habits-date" class="text-gold"></span></h3>
+          <div id="habits-today-list">
+            <div class="empty-state"><div class="empty-icon">✅</div>No habits yet.</div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Habit Streaks</h3>
+          <div id="habits-streaks">
+            <div class="empty-state">Add habits to track streaks.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>All Habits</h3>
+        <div id="habits-all-list">
+          <div class="empty-state">No habits configured.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- JOURNAL PAGE -->
+    <div id="page-journal" class="page">
+      <div class="page-title">Journal</div>
+      <p class="page-sub">Reflect. Learn. Grow.</p>
+
+      <div class="grid-2 mb-24">
+        <div class="card">
+          <h3>New Entry</h3>
+          <div class="form-group">
+            <label class="input-label">Date</label>
+            <input class="input" type="date" id="journal-date">
+          </div>
+          <div class="form-group">
+            <label class="input-label">Mood</label>
+            <select id="journal-mood">
+              <option value="🔥">🔥 Locked In</option>
+              <option value="💪">💪 Strong</option>
+              <option value="😐">😐 Neutral</option>
+              <option value="😤">😤 Frustrated</option>
+              <option value="😩">😩 Struggling</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="input-label">Today's Wins</label>
+            <textarea id="journal-wins" placeholder="What went well today?"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="input-label">What I'm Working On</label>
+            <textarea id="journal-challenges" placeholder="Current focus / challenges..."></textarea>
+          </div>
+          <div class="form-group">
+            <label class="input-label">Tomorrow's Intention</label>
+            <textarea id="journal-tomorrow" placeholder="What's the #1 priority tomorrow?"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="input-label">Free Write</label>
+            <textarea id="journal-free" placeholder="Anything on your mind..." style="min-height:120px"></textarea>
+          </div>
+          <button class="btn btn-gold" onclick="saveJournal()" style="width:100%;justify-content:center">Save Entry</button>
+        </div>
+
+        <div class="card" style="max-height:600px;overflow-y:auto">
+          <h3>Past Entries</h3>
+          <div id="journal-entries-list">
+            <div class="empty-state"><div class="empty-icon">📓</div>No entries yet.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TASKS PAGE -->
+    <div id="page-tasks" class="page">
+      <div class="page-title">Tasks</div>
+      <p class="page-sub">Execute with precision</p>
+
+      <div class="grid-2 mb-24">
+        <div class="card">
+          <h3>Add Task</h3>
+          <div class="form-group">
+            <label class="input-label">Task Name</label>
+            <input class="input" type="text" id="task-name" placeholder="What needs to get done?">
+          </div>
+          <div class="form-group">
+            <label class="input-label">Category</label>
+            <select id="task-category">
+              <option value="ofm">OFM Business</option>
+              <option value="growth">Growth</option>
+              <option value="admin">Admin</option>
+              <option value="personal">Personal</option>
+              <option value="finance">Finance</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="input-label">Priority</label>
+            <select id="task-priority">
+              <option value="high">🔴 High</option>
+              <option value="medium">🟡 Medium</option>
+              <option value="low">🟢 Low</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="input-label">Due Date (optional)</label>
+            <input class="input" type="date" id="task-due">
+          </div>
+          <div class="form-group">
+            <label class="input-label">Notes</label>
+            <input class="input" type="text" id="task-notes" placeholder="Additional context...">
+          </div>
+          <button class="btn btn-gold" onclick="addTask()" style="width:100%;justify-content:center">+ Add Task</button>
+        </div>
+
+        <div class="card">
+          <div class="flex items-center justify-between mb-16">
+            <h3 style="margin:0">Active Tasks</h3>
+            <select id="task-filter" style="width:auto" onchange="renderTasks()">
+              <option value="all">All</option>
+              <option value="ofm">OFM</option>
+              <option value="growth">Growth</option>
+              <option value="admin">Admin</option>
+              <option value="personal">Personal</option>
+              <option value="finance">Finance</option>
+            </select>
+          </div>
+          <div id="tasks-list">
+            <div class="empty-state"><div class="empty-icon">📋</div>No tasks yet.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Completed Tasks</h3>
+        <div id="tasks-done-list">
+          <div class="empty-state">No completed tasks yet.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI COACH PAGE -->
+    <div id="page-coach" class="page">
+      <div class="page-title">AI Coach</div>
+      <p class="page-sub">Your personal business & life strategist</p>
+
+      <div class="grid-2" style="align-items:start">
+        <div class="card" style="display:flex;flex-direction:column">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+            <div style="width:40px;height:40px;border-radius:50%;background:var(--gold-dim);border:1px solid var(--gold);display:flex;align-items:center;justify-content:center;font-size:20px">🤖</div>
+            <div>
+              <div style="font-weight:600">APEX Coach</div>
+              <div style="font-size:12px;color:var(--green)">● Online</div>
+            </div>
+          </div>
+          <div id="chat-messages">
+            <div class="msg ai">
+              <div class="msg-label">APEX Coach</div>
+              What's up Camison? I'm your AI business coach — focused on helping you hit that $10K/month. Ask me anything about your OFM strategy, habits, mindset, or revenue growth. Let's get it. 🔥
+            </div>
+          </div>
+          <div class="chat-input-row">
+            <input class="input" type="text" id="chat-input" placeholder="Ask your coach anything..." onkeydown="if(event.key==='Enter')sendChat()">
+            <button class="btn btn-gold" onclick="sendChat()">Send</button>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="card">
+            <h3>Quick Prompts</h3>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <button class="btn btn-ghost" style="justify-content:flex-start;text-align:left;font-size:13px" onclick="quickPrompt('How do I grow my OFM agency to $10K/month?')">💰 How do I grow OFM to $10K/month?</button>
+              <button class="btn btn-ghost" style="justify-content:flex-start;text-align:left;font-size:13px" onclick="quickPrompt('What habits should I build as an OFM entrepreneur?')">✅ What habits should I build?</button>
+              <button class="btn btn-ghost" style="justify-content:flex-start;text-align:left;font-size:13px" onclick="quickPrompt('Give me a morning routine for peak performance')">🌅 Morning routine for peak performance</button>
+              <button class="btn btn-ghost" style="justify-content:flex-start;text-align:left;font-size:13px" onclick="quickPrompt('How do I get more OnlyFans clients as an OFM manager?')">🔥 How to get more OFM clients?</button>
+              <button class="btn btn-ghost" style="justify-content:flex-start;text-align:left;font-size:13px" onclick="quickPrompt('I am feeling unmotivated. Help me get focused.')">🧠 I need motivation and focus</button>
+              <button class="btn btn-ghost" style="justify-content:flex-start;text-align:left;font-size:13px" onclick="quickPrompt('What should my daily OFM manager workflow look like?')">📋 Daily OFM workflow</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Context Snapshot</h3>
+            <div id="coach-context" style="font-size:13px;color:var(--text2);line-height:1.7">
+              Loading your data...
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- MODALS -->
+<!-- Goal Modal -->
+<div class="modal-bg" id="goal-modal">
+  <div class="modal">
+    <div class="modal-title">NEW GOAL</div>
+    <div class="form-group">
+      <label class="input-label">Goal Title</label>
+      <input class="input" type="text" id="goal-title" placeholder="e.g. Reach $10K/month">
+    </div>
+    <div class="form-group">
+      <label class="input-label">Category</label>
+      <select id="goal-category">
+        <option value="revenue">Revenue</option>
+        <option value="health">Health</option>
+        <option value="business">Business</option>
+        <option value="personal">Personal</option>
+        <option value="skill">Skill</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="input-label">Target Value (optional — e.g. 10000)</label>
+      <input class="input" type="number" id="goal-target" placeholder="e.g. 10000">
+    </div>
+    <div class="form-group">
+      <label class="input-label">Current Value</label>
+      <input class="input" type="number" id="goal-current" placeholder="0">
+    </div>
+    <div class="form-group">
+      <label class="input-label">Deadline</label>
+      <input class="input" type="date" id="goal-deadline">
+    </div>
+    <div class="form-group">
+      <label class="input-label">Why this goal matters</label>
+      <textarea id="goal-why" placeholder="Your deeper reason..."></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('goal-modal')">Cancel</button>
+      <button class="btn btn-gold" onclick="saveGoal()">Save Goal</button>
+    </div>
+  </div>
+</div>
+
+<!-- Habit Modal -->
+<div class="modal-bg" id="habit-modal">
+  <div class="modal">
+    <div class="modal-title">ADD HABIT</div>
+    <div class="form-group">
+      <label class="input-label">Habit Name</label>
+      <input class="input" type="text" id="habit-name-input" placeholder="e.g. Cold shower, 1hr prospecting">
+    </div>
+    <div class="form-group">
+      <label class="input-label">Category</label>
+      <select id="habit-category">
+        <option value="health">Health</option>
+        <option value="business">Business</option>
+        <option value="mindset">Mindset</option>
+        <option value="fitness">Fitness</option>
+        <option value="finance">Finance</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="input-label">Target (days/week)</label>
+      <select id="habit-frequency">
+        <option value="7">Daily (7x/week)</option>
+        <option value="5">5x/week</option>
+        <option value="3">3x/week</option>
+        <option value="1">Weekly</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="input-label">Icon (emoji)</label>
+      <input class="input" type="text" id="habit-icon" placeholder="💪" maxlength="2">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('habit-modal')">Cancel</button>
+      <button class="btn btn-gold" onclick="saveHabit()">Add Habit</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toast-container"></div>
+
+<script>
+// ─────────────────────────────────────────────
+// SUPABASE CONFIG
+// ─────────────────────────────────────────────
+const SUPABASE_URL = 'https://vsbmhspokfrvjdpysnea.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZzYm1oc3Bva2ZydmpkcHlzbmVhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAwMDg1MTAsImV4cCI6MjA5NTU4NDUxMH0.sECVH9PxxLwjwBjN8S-rOPgb90BrP0X1njOjD729RP0';
+const ANTHROPIC_API = 'https://api.anthropic.com/v1/messages';
+
+const { createClient } = supabase;
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentUser = null;
+let chatHistory = [];
+
+// ─────────────────────────────────────────────
+// AUTH
+// ─────────────────────────────────────────────
+async function initAuth() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) {
+    currentUser = session.user;
+    showApp();
+  } else {
+    showLogin();
+  }
+  sb.auth.onAuthStateChange((_event, session) => {
+    if (session) { currentUser = session.user; showApp(); }
+    else { currentUser = null; showLogin(); }
+  });
+}
+
+async function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass = document.getElementById('login-password').value;
+  if (!email || !pass) return toast('Enter email and password.', 'error');
+  const btn = document.getElementById('login-btn');
+  btn.innerHTML = '<div class="spinner"></div>';
+  const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+  btn.innerHTML = 'SIGN IN';
+  if (error) toast(error.message, 'error');
+}
+
+async function doSignup() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass = document.getElementById('login-password').value;
+  if (!email || !pass) return toast('Enter email and password.', 'error');
+  const { error } = await sb.auth.signUp({ email, password: pass });
+  if (error) toast(error.message, 'error');
+  else toast('Account created! Check email to confirm.', 'success');
+}
+
+async function doLogout() {
+  await sb.auth.signOut();
+}
+
+function showLogin() {
+  document.getElementById('login-page').classList.add('active');
+  document.getElementById('app').style.display = 'none';
+}
+function showApp() {
+  document.getElementById('login-page').classList.remove('active');
+  document.getElementById('app').style.display = 'flex';
+  initApp();
+}
+
+// ─────────────────────────────────────────────
+// NAVIGATION
+// ─────────────────────────────────────────────
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelector(`[data-page="${page}"]`).classList.add('active');
+  closeSidebar();
+  if (page === 'dashboard') loadDashboard();
+  if (page === 'revenue') loadRevenue();
+  if (page === 'ofm') loadOFM();
+  if (page === 'goals') loadGoals();
+  if (page === 'habits') loadHabits();
+  if (page === 'journal') loadJournal();
+  if (page === 'tasks') loadTasks();
+  if (page === 'coach') loadCoachContext();
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').style.display = 'block';
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').style.display = 'none';
+}
+
+// ─────────────────────────────────────────────
+// TOAST
+// ─────────────────────────────────────────────
+function toast(msg, type = 'info') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  const icons = { success: '✅', error: '❌', info: '💡' };
+  el.innerHTML = `<span>${icons[type]||'ℹ'}</span><span>${msg}</span>`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+// ─────────────────────────────────────────────
+// MODALS
+// ─────────────────────────────────────────────
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-bg').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); }));
+
+// ─────────────────────────────────────────────
+// DB HELPERS
+// ─────────────────────────────────────────────
+async function dbInsert(table, data) {
+  const { error } = await sb.from(table).insert({ ...data, user_id: currentUser.id });
+  if (error) { toast('Save failed: ' + error.message, 'error'); return false; }
+  return true;
+}
+async function dbDelete(table, id) {
+  const { error } = await sb.from(table).delete().eq('id', id).eq('user_id', currentUser.id);
+  if (error) toast('Delete failed', 'error');
+}
+async function dbSelect(table, query) {
+  const q = sb.from(table).select('*').eq('user_id', currentUser.id);
+  if (query) query(q);
+  const { data, error } = await q.order('created_at', { ascending: false });
+  if (error) return [];
+  return data;
+}
+
+// ─────────────────────────────────────────────
+// INIT APP
+// ─────────────────────────────────────────────
+async function initApp() {
+  // Set today's date on date inputs
+  const today = new Date().toISOString().split('T')[0];
+  document.querySelectorAll('input[type=date]').forEach(i => { if (!i.value) i.value = today; });
+  document.getElementById('habits-date').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  await loadDashboard();
+}
+
+// ─────────────────────────────────────────────
+// DASHBOARD
+// ─────────────────────────────────────────────
+async function loadDashboard() {
+  const [revenue, habits, tasks, journal] = await Promise.all([
+    sb.from('revenue').select('*').eq('user_id', currentUser.id),
+    sb.from('habits').select('*').eq('user_id', currentUser.id),
+    sb.from('tasks').select('*').eq('user_id', currentUser.id).eq('done', false),
+    sb.from('journal').select('*').eq('user_id', currentUser.id)
+  ]);
+
+  // Revenue this month
+  const now = new Date();
+  const monthRev = (revenue.data || []).filter(r => {
+    const d = new Date(r.date);
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  }).reduce((s, r) => s + (parseFloat(r.amount) || 0), 0);
+
+  document.getElementById('dash-revenue').textContent = '$' + monthRev.toLocaleString();
+  document.getElementById('dash-tasks').textContent = (tasks.data || []).length;
+  document.getElementById('dash-journal').textContent = (journal.data || []).length;
+
+  // Goal ring
+  const pct = Math.min(100, Math.round((monthRev / 10000) * 100));
+  document.getElementById('goal-ring-pct').textContent = pct + '%';
+  document.getElementById('goal-progress-bar').style.width = pct + '%';
+  document.getElementById('goal-rev-label').textContent = '$' + monthRev.toLocaleString() + ' / $10,000';
+  const dashOffset = 314 - (314 * pct / 100);
+  document.getElementById('goal-ring-dash').setAttribute('stroke-dashoffset', dashOffset);
+
+  // Habits today
+  const todayStr = new Date().toISOString().split('T')[0];
+  const completions = await sb.from('habit_completions').select('*').eq('user_id', currentUser.id).eq('date', todayStr);
+  const doneIds = new Set((completions.data || []).map(c => c.habit_id));
+  const habitList = habits.data || [];
+  const doneCount = habitList.filter(h => doneIds.has(h.id)).length;
+  document.getElementById('dash-habits-done').textContent = `${doneCount}/${habitList.length}`;
+
+  // Habit list in dashboard
+  const dhEl = document.getElementById('dash-habit-list');
+  if (habitList.length === 0) {
+    dhEl.innerHTML = '<div class="empty-state"><div class="empty-icon">✅</div>No habits yet.</div>';
+  } else {
+    dhEl.innerHTML = habitList.slice(0, 5).map(h => `
+      <div class="habit-row">
+        <div class="habit-check ${doneIds.has(h.id) ? 'done' : ''}" onclick="toggleHabitFromDash('${h.id}', this)">
+          ${doneIds.has(h.id) ? '✓' : ''}
+        </div>
+        <span class="habit-name">${h.icon || '✅'} ${h.name}</span>
+      </div>
+    `).join('');
+  }
+
+  // Tasks preview
+  const taskEl = document.getElementById('dash-task-list');
+  const taskList = (tasks.data || []).slice(0, 5);
+  if (!taskList.length) {
+    taskEl.innerHTML = '<div class="empty-state">No tasks yet.</div>';
+  } else {
+    taskEl.innerHTML = taskList.map(t => `
+      <div class="habit-row">
+        <span class="badge ${t.priority === 'high' ? 'badge-red' : t.priority === 'medium' ? 'badge-gold' : 'badge-green'}">${t.priority}</span>
+        <span style="flex:1;font-size:13px">${t.name}</span>
+        <span class="badge badge-gray">${t.category}</span>
+      </div>
+    `).join('');
+  }
+
+  // Bar chart — last 6 months
+  const allRev = revenue.data || [];
+  renderBarChart('dash-bar-chart', allRev);
+  document.getElementById('dash-month-label').textContent = now.toLocaleString('default', { month: 'long' });
+}
+
+async function toggleHabitFromDash(habitId, el) {
+  const todayStr = new Date().toISOString().split('T')[0];
+  const isDone = el.classList.contains('done');
+  if (isDone) {
+    await sb.from('habit_completions').delete().eq('habit_id', habitId).eq('date', todayStr).eq('user_id', currentUser.id);
+    el.classList.remove('done'); el.innerHTML = '';
+  } else {
+    await sb.from('habit_completions').insert({ habit_id: habitId, date: todayStr, user_id: currentUser.id });
+    el.classList.add('done'); el.innerHTML = '✓';
+  }
+}
+
+// ─────────────────────────────────────────────
+// REVENUE
+// ─────────────────────────────────────────────
+async function addRevenue() {
+  const amount = parseFloat(document.getElementById('rev-amount').value);
+  const source = document.getElementById('rev-source').value.trim();
+  const category = document.getElementById('rev-category').value;
+  const date = document.getElementById('rev-date').value;
+  const notes = document.getElementById('rev-notes').value.trim();
+  if (!amount || !date) return toast('Amount and date required.', 'error');
+  const ok = await dbInsert('revenue', { amount, source, category, date, notes });
+  if (ok) {
+    toast('Revenue added! 💰', 'success');
+    document.getElementById('rev-amount').value = '';
+    document.getElementById('rev-source').value = '';
+    document.getElementById('rev-notes').value = '';
+    loadRevenue();
+  }
+}
+
+async function loadRevenue() {
+  const { data: rows } = await sb.from('revenue').select('*').eq('user_id', currentUser.id).order('date', { ascending: false });
+  const all = rows || [];
+
+  // Stats
+  const now = new Date();
+  const monthRev = all.filter(r => {
+    const d = new Date(r.date);
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  }).reduce((s, r) => s + (parseFloat(r.amount) || 0), 0);
+  const total = all.reduce((s, r) => s + (parseFloat(r.amount) || 0), 0);
+
+  document.getElementById('rev-this-month').textContent = '$' + monthRev.toLocaleString();
+  document.getElementById('rev-remaining').textContent = '$' + Math.max(0, 10000 - monthRev).toLocaleString();
+  document.getElementById('rev-total').textContent = '$' + total.toLocaleString();
+  document.getElementById('rev-month-label').textContent = now.toLocaleString('default', { month: 'long', year: 'numeric' });
+
+  // Bar chart
+  renderBarChart('rev-bar-chart', all);
+
+  // Category breakdown
+  const cats = {};
+  all.forEach(r => {
+    const c = r.category || 'other';
+    cats[c] = (cats[c] || 0) + parseFloat(r.amount || 0);
+  });
+  const catEl = document.getElementById('rev-category-breakdown');
+  catEl.innerHTML = Object.entries(cats).map(([k, v]) => `
+    <div class="flex items-center justify-between" style="margin-bottom:8px">
+      <span class="text-sm">${k}</span>
+      <span class="mono text-sm text-gold">$${v.toLocaleString()}</span>
+    </div>
+  `).join('');
+
+  // Month filter options
+  const months = [...new Set(all.map(r => r.date.slice(0, 7)))].sort().reverse();
+  const filterEl = document.getElementById('rev-month-filter');
+  const cur = filterEl.value;
+  filterEl.innerHTML = '<option value="all">All Time</option>' + months.map(m => `<option value="${m}">${m}</option>`).join('');
+  filterEl.value = cur;
+
+  // Table
+  let filtered = all;
+  if (filterEl.value !== 'all') filtered = all.filter(r => r.date.startsWith(filterEl.value));
+  const tbody = document.getElementById('rev-table-body');
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state">No entries.</div></td></tr>';
+  } else {
+    tbody.innerHTML = filtered.map(r => `
+      <tr>
+        <td>${r.date}</td>
+        <td class="text-gold mono fw-600">$${parseFloat(r.amount).toLocaleString()}</td>
+        <td>${r.source || '—'}</td>
+        <td><span class="badge badge-gold">${r.category || '—'}</span></td>
+        <td class="text-muted text-xs">${r.notes || '—'}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="deleteRevenue('${r.id}')">✕</button></td>
+      </tr>
+    `).join('');
+  }
+}
+
+async function deleteRevenue(id) {
+  if (!confirm('Delete this entry?')) return;
+  await dbDelete('revenue', id);
+  toast('Deleted.', 'info');
+  loadRevenue();
+}
+
+function renderBarChart(containerId, allRev) {
+  const el = document.getElementById(containerId);
+  if (!allRev.length) { el.innerHTML = '<div class="empty-state" style="width:100%">No data yet.</div>'; return; }
+  const now = new Date();
+  const months = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    months.push({ key: d.toISOString().slice(0, 7), label: d.toLocaleString('default', { month: 'short' }) });
+  }
+  const maxVal = Math.max(...months.map(m => allRev.filter(r => r.date.startsWith(m.key)).reduce((s, r) => s + parseFloat(r.amount || 0), 0)), 1);
+  el.innerHTML = months.map((m, i) => {
+    const val = allRev.filter(r => r.date.startsWith(m.key)).reduce((s, r) => s + parseFloat(r.amount || 0), 0);
+    const h = Math.max(4, Math.round((val / maxVal) * 100));
+    const isCur = i === 5;
+    return `<div class="bar-col">
+      <div class="bar ${isCur ? 'current' : ''}" style="height:${h}%;" title="$${val.toLocaleString()}"></div>
+      <span class="bar-label">${m.label}</span>
+    </div>`;
+  }).join('');
+}
+
+// ─────────────────────────────────────────────
+// OFM
+// ─────────────────────────────────────────────
+async function addOFMClient() {
+  const name = document.getElementById('ofm-name').value.trim();
+  const platform = document.getElementById('ofm-platform').value;
+  const monthly_rev = parseFloat(document.getElementById('ofm-monthly-rev').value) || 0;
+  const commission = parseFloat(document.getElementById('ofm-commission').value) || 20;
+  const status = document.getElementById('ofm-status').value;
+  const notes = document.getElementById('ofm-notes').value.trim();
+  if (!name) return toast('Creator name required.', 'error');
+  const ok = await dbInsert('ofm_clients', { name, platform, monthly_rev, commission, status, notes });
+  if (ok) {
+    toast('Creator added! 🔥', 'success');
+    document.getElementById('ofm-name').value = '';
+    document.getElementById('ofm-monthly-rev').value = '';
+    document.getElementById('ofm-notes').value = '';
+    loadOFM();
+  }
+}
+
+async function addContentLog() {
+  const creator_id = document.getElementById('ofm-log-creator').value;
+  const content_type = document.getElementById('ofm-log-type').value;
+  const date = document.getElementById('ofm-log-date').value;
+  const revenue = parseFloat(document.getElementById('ofm-log-rev').value) || 0;
+  const notes = document.getElementById('ofm-log-notes').value.trim();
+  if (!date) return toast('Date required.', 'error');
+  const ok = await dbInsert('ofm_content_log', { creator_id, content_type, date, revenue, notes });
+  if (ok) {
+    toast('Content logged!', 'success');
+    document.getElementById('ofm-log-rev').value = '';
+    document.getElementById('ofm-log-notes').value = '';
+    loadOFM();
+  }
+}
+
+async function loadOFM() {
+  const [clients, logs, revenue] = await Promise.all([
+    sb.from('ofm_clients').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }),
+    sb.from('ofm_content_log').select('*').eq('user_id', currentUser.id).order('date', { ascending: false }),
+    sb.from('revenue').select('*').eq('user_id', currentUser.id)
+  ]);
+
+  const clientList = clients.data || [];
+  const logList = logs.data || [];
+
+  // Stats
+  const activeClients = clientList.filter(c => c.status === 'active').length;
+  document.getElementById('ofm-clients').textContent = activeClients;
+  document.getElementById('ofm-content').textContent = logList.length;
+
+  const now = new Date();
+  const monthRev = (revenue.data || []).filter(r => {
+    const d = new Date(r.date);
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  }).reduce((s, r) => s + parseFloat(r.amount || 0), 0);
+  document.getElementById('ofm-rev').textContent = '$' + monthRev.toLocaleString();
+
+  // Creator selector
+  const sel = document.getElementById('ofm-log-creator');
+  sel.innerHTML = '<option value="">Select creator...</option>' + clientList.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+
+  // Client table
+  const ctEl = document.getElementById('ofm-client-table');
+  if (!clientList.length) {
+    ctEl.innerHTML = '<tr><td colspan="7"><div class="empty-state">No clients yet.</div></td></tr>';
+  } else {
+    ctEl.innerHTML = clientList.map(c => {
+      const cut = (c.monthly_rev * (c.commission / 100)).toFixed(2);
+      const statusColors = { active: 'badge-green', onboarding: 'badge-blue', paused: 'badge-gold', churned: 'badge-red' };
+      return `<tr>
+        <td><b>${c.name}</b></td>
+        <td>${c.platform}</td>
+        <td class="mono text-gold">$${parseFloat(c.monthly_rev || 0).toLocaleString()}</td>
+        <td>${c.commission}%</td>
+        <td class="mono text-green">$${parseFloat(cut).toLocaleString()}</td>
+        <td><span class="badge ${statusColors[c.status] || 'badge-gray'}">${c.status}</span></td>
+        <td><button class="btn btn-danger btn-sm" onclick="deleteOFMClient('${c.id}')">✕</button></td>
+      </tr>`;
+    }).join('');
+  }
+
+  // Content log table
+  const logEl = document.getElementById('ofm-log-table');
+  if (!logList.length) {
+    logEl.innerHTML = '<tr><td colspan="6"><div class="empty-state">No content logged yet.</div></td></tr>';
+  } else {
+    const clientMap = Object.fromEntries(clientList.map(c => [c.id, c.name]));
+    logEl.innerHTML = logList.map(l => `<tr>
+      <td>${l.date}</td>
+      <td>${clientMap[l.creator_id] || '—'}</td>
+      <td><span class="badge badge-gray">${l.content_type}</span></td>
+      <td class="mono text-gold">${l.revenue ? '$'+parseFloat(l.revenue).toLocaleString() : '—'}</td>
+      <td class="text-xs text-muted">${l.notes || '—'}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteContentLog('${l.id}')">✕</button></td>
+    </tr>`).join('');
+  }
+}
+
+async function deleteOFMClient(id) {
+  if (!confirm('Delete this creator?')) return;
+  await dbDelete('ofm_clients', id);
+  toast('Deleted.', 'info');
+  loadOFM();
+}
+async function deleteContentLog(id) {
+  await dbDelete('ofm_content_log', id);
+  toast('Deleted.', 'info');
+  loadOFM();
+}
+
+// ─────────────────────────────────────────────
+// GOALS
+// ─────────────────────────────────────────────
+async function saveGoal() {
+  const title = document.getElementById('goal-title').value.trim();
+  const category = document.getElementById('goal-category').value;
+  const target = parseFloat(document.getElementById('goal-target').value) || null;
+  const current = parseFloat(document.getElementById('goal-current').value) || 0;
+  const deadline = document.getElementById('goal-deadline').value;
+  const why = document.getElementById('goal-why').value.trim();
+  if (!title) return toast('Goal title required.', 'error');
+  const ok = await dbInsert('goals', { title, category, target, current_value: current, deadline, why });
+  if (ok) {
+    toast('Goal set! 🎯', 'success');
+    closeModal('goal-modal');
+    document.getElementById('goal-title').value = '';
+    document.getElementById('goal-why').value = '';
+    loadGoals();
+  }
+}
+
+async function loadGoals() {
+  const { data } = await sb.from('goals').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false });
+  const list = data || [];
+  const el = document.getElementById('goals-list');
+  if (!list.length) {
+    el.innerHTML = '<div class="empty-state card" style="grid-column:1/-1"><div class="empty-icon">🎯</div>No goals yet. Create your first goal.</div>';
+    return;
+  }
+  const catIcons = { revenue: '💰', health: '💪', business: '🔥', personal: '🌱', skill: '🧠' };
+  el.innerHTML = list.map(g => {
+    const pct = g.target ? Math.min(100, Math.round((g.current_value / g.target) * 100)) : 0;
+    return `<div class="card">
+      <div class="flex items-center justify-between mb-16">
+        <div class="flex items-center gap-8">
+          <span style="font-size:20px">${catIcons[g.category] || '🎯'}</span>
+          <div>
+            <div class="fw-600">${g.title}</div>
+            <span class="badge badge-gray" style="margin-top:4px">${g.category}</span>
+          </div>
+        </div>
+        <button class="btn btn-danger btn-sm" onclick="deleteGoal('${g.id}')">✕</button>
+      </div>
+      ${g.target ? `
+        <div class="progress-label">
+          <span>Progress</span>
+          <span>${g.current_value || 0} / ${g.target} (${pct}%)</span>
+        </div>
+        <div class="progress-wrap mb-16"><div class="progress-bar gold" style="width:${pct}%"></div></div>
+      ` : ''}
+      ${g.deadline ? `<div class="text-xs text-muted mb-8">Deadline: ${g.deadline}</div>` : ''}
+      ${g.why ? `<div class="text-xs" style="color:var(--text2);font-style:italic">"${g.why}"</div>` : ''}
+      ${g.target ? `<div style="margin-top:12px;display:flex;align-items:center;gap:8px">
+        <input class="input" type="number" id="gupd-${g.id}" placeholder="Update current value" style="flex:1">
+        <button class="btn btn-ghost btn-sm" onclick="updateGoalValue('${g.id}')">Update</button>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+async function updateGoalValue(id) {
+  const val = parseFloat(document.getElementById('gupd-' + id).value);
+  if (isNaN(val)) return;
+  await sb.from('goals').update({ current_value: val }).eq('id', id).eq('user_id', currentUser.id);
+  toast('Goal updated!', 'success');
+  loadGoals();
+}
+async function deleteGoal(id) {
+  if (!confirm('Delete this goal?')) return;
+  await dbDelete('goals', id);
+  toast('Deleted.', 'info');
+  loadGoals();
+}
+
+// ─────────────────────────────────────────────
+// HABITS
+// ─────────────────────────────────────────────
+async function saveHabit() {
+  const name = document.getElementById('habit-name-input').value.trim();
+  const category = document.getElementById('habit-category').value;
+  const frequency = parseInt(document.getElementById('habit-frequency').value);
+  const icon = document.getElementById('habit-icon').value.trim() || '✅';
+  if (!name) return toast('Habit name required.', 'error');
+  const ok = await dbInsert('habits', { name, category, frequency, icon });
+  if (ok) {
+    toast('Habit added!', 'success');
+    closeModal('habit-modal');
+    document.getElementById('habit-name-input').value = '';
+    document.getElementById('habit-icon').value = '';
+    loadHabits();
+  }
+}
+
+async function loadHabits() {
+  const todayStr = new Date().toISOString().split('T')[0];
+  const [habitsRes, completionsRes] = await Promise.all([
+    sb.from('habits').select('*').eq('user_id', currentUser.id).order('created_at'),
+    sb.from('habit_completions').select('*').eq('user_id', currentUser.id).gte('date', getWeekStart()).lte('date', todayStr)
+  ]);
+
+  const habits = habitsRes.data || [];
+  const completions = completionsRes.data || [];
+  const todayDone = new Set(completions.filter(c => c.date === todayStr).map(c => c.habit_id));
+
+  // Today list
+  const todayEl = document.getElementById('habits-today-list');
+  if (!habits.length) {
+    todayEl.innerHTML = '<div class="empty-state">No habits yet. Add some above.</div>';
+  } else {
+    todayEl.innerHTML = habits.map(h => `
+      <div class="habit-row">
+        <div class="habit-check ${todayDone.has(h.id) ? 'done' : ''}" onclick="toggleHabit('${h.id}', this)">
+          ${todayDone.has(h.id) ? '✓' : ''}
+        </div>
+        <span class="habit-name">${h.icon} ${h.name}</span>
+        <span class="badge badge-gray">${h.category}</span>
+      </div>
+    `).join('');
+  }
+
+  // Streaks
+  const streakEl = document.getElementById('habits-streaks');
+  if (!habits.length) { streakEl.innerHTML = '<div class="empty-state">No habits yet.</div>'; }
+  else {
+    streakEl.innerHTML = habits.map(h => {
+      const streak = calcStreak(h.id, completions);
+      return `<div class="flex items-center justify-between" style="padding:8px 0;border-bottom:1px solid var(--border)">
+        <span class="text-sm">${h.icon} ${h.name}</span>
+        <span class="mono text-gold">🔥 ${streak} day${streak !== 1 ? 's' : ''}</span>
+      </div>`;
+    }).join('');
+  }
+
+  // All habits manage
+  const allEl = document.getElementById('habits-all-list');
+  if (!habits.length) { allEl.innerHTML = '<div class="empty-state">No habits configured.</div>'; }
+  else {
+    allEl.innerHTML = habits.map(h => `
+      <div class="habit-row">
+        <span style="font-size:20px">${h.icon}</span>
+        <div style="flex:1">
+          <div class="fw-600 text-sm">${h.name}</div>
+          <div class="text-xs text-muted">${h.category} · ${h.frequency}x/week target</div>
+        </div>
+        <button class="btn btn-danger btn-sm" onclick="deleteHabit('${h.id}')">✕</button>
+      </div>
+    `).join('');
+  }
+}
+
+function calcStreak(habitId, completions) {
+  const dates = completions.filter(c => c.habit_id === habitId).map(c => c.date).sort().reverse();
+  if (!dates.length) return 0;
+  let streak = 0;
+  let d = new Date();
+  for (let i = 0; i < 60; i++) {
+    const ds = d.toISOString().split('T')[0];
+    if (dates.includes(ds)) { streak++; d.setDate(d.getDate() - 1); }
+    else break;
+  }
+  return streak;
+}
+
+async function toggleHabit(habitId, el) {
+  const todayStr = new Date().toISOString().split('T')[0];
+  const isDone = el.classList.contains('done');
+  if (isDone) {
+    await sb.from('habit_completions').delete().eq('habit_id', habitId).eq('date', todayStr).eq('user_id', currentUser.id);
+    el.classList.remove('done'); el.innerHTML = '';
+    toast('Unmarked.', 'info');
+  } else {
+    await sb.from('habit_completions').insert({ habit_id: habitId, date: todayStr, user_id: currentUser.id });
+    el.classList.add('done'); el.innerHTML = '✓';
+    toast('Habit done! 💪', 'success');
+  }
+}
+
+async function deleteHabit(id) {
+  if (!confirm('Delete this habit?')) return;
+  await dbDelete('habits', id);
+  toast('Deleted.', 'info');
+  loadHabits();
+}
+
+function getWeekStart() {
+  const d = new Date();
+  d.setDate(d.getDate() - 30);
+  return d.toISOString().split('T')[0];
+}
+
+// ─────────────────────────────────────────────
+// JOURNAL
+// ─────────────────────────────────────────────
+async function saveJournal() {
+  const date = document.getElementById('journal-date').value;
+  const mood = document.getElementById('journal-mood').value;
+  const wins = document.getElementById('journal-wins').value.trim();
+  const challenges = document.getElementById('journal-challenges').value.trim();
+  const tomorrow = document.getElementById('journal-tomorrow').value.trim();
+  const free = document.getElementById('journal-free').value.trim();
+  if (!date) return toast('Date required.', 'error');
+  const ok = await dbInsert('journal', { date, mood, wins, challenges, tomorrow, free_write: free });
+  if (ok) {
+    toast('Entry saved! 📓', 'success');
+    document.getElementById('journal-wins').value = '';
+    document.getElementById('journal-challenges').value = '';
+    document.getElementById('journal-tomorrow').value = '';
+    document.getElementById('journal-free').value = '';
+    loadJournal();
+  }
+}
+
+async function loadJournal() {
+  const { data } = await sb.from('journal').select('*').eq('user_id', currentUser.id).order('date', { ascending: false });
+  const list = data || [];
+  const el = document.getElementById('journal-entries-list');
+  if (!list.length) { el.innerHTML = '<div class="empty-state"><div class="empty-icon">📓</div>No entries yet.</div>'; return; }
+  el.innerHTML = list.map(j => `
+    <div class="card card-sm mb-16">
+      <div class="flex items-center justify-between mb-8">
+        <span class="text-sm fw-600">${j.date}</span>
+        <div class="flex items-center gap-8">
+          <span style="font-size:18px">${j.mood || ''}</span>
+          <button class="btn btn-danger btn-sm" onclick="deleteJournal('${j.id}')">✕</button>
+        </div>
+      </div>
+      ${j.wins ? `<div class="mb-8"><div class="text-xs text-muted mb-4">WINS</div><div class="text-sm">${j.wins}</div></div>` : ''}
+      ${j.challenges ? `<div class="mb-8"><div class="text-xs text-muted mb-4">WORKING ON</div><div class="text-sm">${j.challenges}</div></div>` : ''}
+      ${j.tomorrow ? `<div><div class="text-xs text-muted mb-4">TOMORROW</div><div class="text-sm">${j.tomorrow}</div></div>` : ''}
+    </div>
+  `).join('');
+}
+
+async function deleteJournal(id) {
+  await dbDelete('journal', id);
+  toast('Deleted.', 'info');
+  loadJournal();
+}
+
+// ─────────────────────────────────────────────
+// TASKS
+// ─────────────────────────────────────────────
+let allTasks = [];
+
+async function addTask() {
+  const name = document.getElementById('task-name').value.trim();
+  const category = document.getElementById('task-category').value;
+  const priority = document.getElementById('task-priority').value;
+  const due = document.getElementById('task-due').value;
+  const notes = document.getElementById('task-notes').value.trim();
+  if (!name) return toast('Task name required.', 'error');
+  const ok = await dbInsert('tasks', { name, category, priority, due_date: due || null, notes, done: false });
+  if (ok) {
+    toast('Task added! 📋', 'success');
+    document.getElementById('task-name').value = '';
+    document.getElementById('task-notes').value = '';
+    loadTasks();
+  }
+}
+
+async function loadTasks() {
+  const { data } = await sb.from('tasks').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false });
+  allTasks = data || [];
+  renderTasks();
+}
+
+function renderTasks() {
+  const filter = document.getElementById('task-filter').value;
+  const active = allTasks.filter(t => !t.done && (filter === 'all' || t.category === filter));
+  const done = allTasks.filter(t => t.done).slice(0, 20);
+
+  const el = document.getElementById('tasks-list');
+  if (!active.length) { el.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div>No active tasks.</div>'; }
+  else {
+    el.innerHTML = active.map(t => `
+      <div class="habit-row">
+        <div class="habit-check" onclick="completeTask('${t.id}', this)" title="Complete">○</div>
+        <div style="flex:1">
+          <div class="text-sm fw-600">${t.name}</div>
+          <div class="text-xs text-muted">${t.due_date ? 'Due: ' + t.due_date : 'No due date'} · ${t.notes || ''}</div>
+        </div>
+        <div class="flex gap-8 items-center">
+          <span class="badge ${t.priority === 'high' ? 'badge-red' : t.priority === 'medium' ? 'badge-gold' : 'badge-green'}">${t.priority}</span>
+          <span class="badge badge-gray">${t.category}</span>
+          <button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">✕</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  const doneEl = document.getElementById('tasks-done-list');
+  if (!done.length) { doneEl.innerHTML = '<div class="empty-state">No completed tasks.</div>'; }
+  else {
+    doneEl.innerHTML = done.map(t => `
+      <div class="habit-row" style="opacity:.5">
+        <div class="habit-check done">✓</div>
+        <div style="flex:1;text-decoration:line-through" class="text-sm">${t.name}</div>
+        <button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">✕</button>
+      </div>
+    `).join('');
+  }
+}
+
+async function completeTask(id, el) {
+  el.classList.add('done'); el.innerHTML = '✓';
+  await sb.from('tasks').update({ done: true }).eq('id', id).eq('user_id', currentUser.id);
+  toast('Task complete! ✅', 'success');
+  setTimeout(loadTasks, 500);
+}
+async function deleteTask(id) {
+  await dbDelete('tasks', id);
+  loadTasks();
+}
+
+// ─────────────────────────────────────────────
+// AI COACH
+// ─────────────────────────────────────────────
+async function loadCoachContext() {
+  const [revenue, habits, tasks, goals] = await Promise.all([
+    sb.from('revenue').select('amount,date').eq('user_id', currentUser.id),
+    sb.from('habits').select('name').eq('user_id', currentUser.id),
+    sb.from('tasks').select('name,done').eq('user_id', currentUser.id).eq('done', false),
+    sb.from('goals').select('title,current_value,target').eq('user_id', currentUser.id)
+  ]);
+
+  const now = new Date();
+  const monthRev = (revenue.data || []).filter(r => {
+    const d = new Date(r.date);
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  }).reduce((s, r) => s + parseFloat(r.amount || 0), 0);
+
+  document.getElementById('coach-context').innerHTML = `
+    <div class="mb-8"><b class="text-gold">Monthly Revenue:</b> $${monthRev.toLocaleString()} / $10,000</div>
+    <div class="mb-8"><b class="text-gold">Goal Progress:</b> ${Math.round((monthRev/10000)*100)}%</div>
+    <div class="mb-8"><b class="text-gold">Active Habits:</b> ${(habits.data||[]).length}</div>
+    <div class="mb-8"><b class="text-gold">Open Tasks:</b> ${(tasks.data||[]).length}</div>
+    <div><b class="text-gold">Goals Set:</b> ${(goals.data||[]).length}</div>
+  `;
+}
+
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+
+  appendMsg(msg, 'user');
+  chatHistory.push({ role: 'user', content: msg });
+
+  // Typing indicator
+  const typingEl = appendMsg('<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>', 'ai', true);
+
+  // Get context
+  const now = new Date();
+  const revData = await sb.from('revenue').select('amount,date').eq('user_id', currentUser.id);
+  const monthRev = (revData.data || []).filter(r => {
+    const d = new Date(r.date);
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  }).reduce((s, r) => s + parseFloat(r.amount || 0), 0);
+
+  const systemPrompt = `You are APEX Coach, a no-nonsense, high-energy business and life coach for Camison Toussaint, an OFM (OnlyFans Management) entrepreneur. 
+
+Current stats:
+- Monthly revenue: $${monthRev.toLocaleString()} out of a $10,000/month goal (${Math.round((monthRev/10000)*100)}% there)
+- Business: OFM (managing OnlyFans creators, chatting, content strategy, scaling)
+
+Your coaching style:
+- Direct, motivating, practical
+- Use real tactics specific to OFM business growth
+- Reference Camison's numbers when relevant
+- Give actionable steps, not vague advice
+- Keep responses concise but impactful
+- Occasionally use emphasis for key points
+- You know OFM inside out: chatter management, subscriber retention, PPV strategy, new creator acquisition, scaling, pricing`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 600,
+        system: systemPrompt,
+        messages: chatHistory
+      })
+    });
+    const data = await resp.json();
+    const reply = data.content?.[0]?.text || 'Something went wrong. Try again.';
+    typingEl.remove();
+    appendMsg(reply, 'ai');
+    chatHistory.push({ role: 'assistant', content: reply });
+    if (chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
+  } catch (e) {
+    typingEl.remove();
+    appendMsg('Network error. Check your connection.', 'ai');
+  }
+}
+
+function appendMsg(content, role, isTyping = false) {
+  const container = document.getElementById('chat-messages');
+  const el = document.createElement('div');
+  el.className = 'msg ' + role;
+  if (role === 'ai') el.innerHTML = `<div class="msg-label">APEX COACH</div>${content}`;
+  else el.innerHTML = content;
+  container.appendChild(el);
+  container.scrollTop = container.scrollHeight;
+  return el;
+}
+
+function quickPrompt(msg) {
+  document.getElementById('chat-input').value = msg;
+  sendChat();
+  navigate('coach');
+}
+
+// ─────────────────────────────────────────────
+// BOOT
+// ─────────────────────────────────────────────
+initAuth();
+</script>
+</body>
+</html>
