@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -155,7 +154,12 @@ function ToastProvider({children}){
 const useToast = ()=>React.useContext(ToastCtx);
 
 // turn a Supabase error into a short readable message
-const errMsg = (e)=> e?.message ? e.message.replace(/^.*schema cache.*$/i,"Database needs setup — run the SQL script.") : "Something went wrong.";
+const errMsg = (e)=>{
+  if(!e) return "Something went wrong.";
+  const m=e.message||e.hint||e.details||"Save failed.";
+  if(/schema cache|does not exist|column/i.test(m)) return "Save failed: "+m;
+  return m;
+};
 
 // ── AUTH HOOK ───────────────────────────────────────────────
 function useAuth(){
@@ -282,15 +286,22 @@ function useData(userId){
 
   useEffect(()=>{ loadAll(); },[loadAll]);
 
-  // HABITS — toggle one, upsert the day row
+  // HABITS — toggle one, save the day row (no unique-constraint needed)
   const toggleHabit = async(key)=>{
     const updated={...habits,[key]:!habits[key]};
     setHabitsState(updated); // optimistic
     setSaving(true);
     const done=Object.values(updated).filter(Boolean).length;
     const score=Math.round((done/HABIT_DEFS.length)*100);
-    const row={user_id:userId,date:today,...updated,momentum_score:score,updated_at:new Date().toISOString()};
-    const {error}=await sb.from("habits").upsert(row,{onConflict:"user_id,date"});
+    const payload={...updated,momentum_score:score,updated_at:new Date().toISOString()};
+    // find today's row; update if it exists, otherwise insert
+    const found=await sb.from("habits").select("id").eq("user_id",userId).eq("date",today).maybeSingle();
+    let error;
+    if(found.data&&found.data.id){
+      ({error}=await sb.from("habits").update(payload).eq("id",found.data.id));
+    }else{
+      ({error}=await sb.from("habits").insert({user_id:userId,date:today,...payload}));
+    }
     setSaving(false);
     if(error){ toast(errMsg(error),"err"); setHabitsState(habits); } // revert on fail
   };
@@ -325,10 +336,16 @@ function useData(userId){
     setRevenue(r=>r.filter(x=>x.id!==id));
   };
 
-  // JOURNAL
+  // JOURNAL — save today's entry (no unique-constraint needed)
   const saveJournal = async(fields)=>{
-    const row={user_id:userId,date:today,...fields,updated_at:new Date().toISOString()};
-    const {data,error}=await sb.from("journal").upsert(row,{onConflict:"user_id,date"}).select().single();
+    const payload={...fields,updated_at:new Date().toISOString()};
+    const found=await sb.from("journal").select("id").eq("user_id",userId).eq("date",today).maybeSingle();
+    let data,error;
+    if(found.data&&found.data.id){
+      ({data,error}=await sb.from("journal").update(payload).eq("id",found.data.id).select().single());
+    }else{
+      ({data,error}=await sb.from("journal").insert({user_id:userId,date:today,...payload}).select().single());
+    }
     if(error){ toast(errMsg(error),"err"); return false; }
     setJournalEntry(data); toast("Journal saved"); loadAll(); return true;
   };
